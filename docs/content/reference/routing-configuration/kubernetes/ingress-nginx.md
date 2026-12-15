@@ -414,11 +414,12 @@ The following annotations are organized by category for easier navigation.
 | <a id="opt-nginx-ingress-kubernetes-ioproxy-send-timeout" href="#opt-nginx-ingress-kubernetes-ioproxy-send-timeout" title="#opt-nginx-ingress-kubernetes-ioproxy-send-timeout">`nginx.ingress.kubernetes.io/proxy-send-timeout`</a> | Timeout can be defined globally at the provider level using the [`proxySendTimeout` option](../../../install-configuration/providers/kubernetes/kubernetes-ingress-nginx/#opt-providers-kubernetesIngressNGINX-proxySendTimeout).  |
 | <a id="opt-nginx-ingress-kubernetes-ioproxy-read-timeout" href="#opt-nginx-ingress-kubernetes-ioproxy-read-timeout" title="#opt-nginx-ingress-kubernetes-ioproxy-read-timeout">`nginx.ingress.kubernetes.io/proxy-read-timeout`</a> | Timeout can be defined globally at the provider level using the [`proxyReadTimeout` option](../../../install-configuration/providers/kubernetes/kubernetes-ingress-nginx/#opt-providers-kubernetesIngressNGINX-proxyReadTimeout). |
 
-!!! info "Client request body timeout"
+!!! info "Client timeouts"
 
-    ingress-nginx applies `client-body-timeout` between two successive reads of the request body, so a steady upload is not cut off by a fixed limit.
-    Traefik's entryPoint `readTimeout` bounds reading the whole request instead, which would cut long uploads at the default `60s`.
-    The provider therefore lifts the entryPoint `readTimeout` on the routers it creates, and the `proxy-read-timeout` and `proxy-send-timeout` annotations still bound the backend exchanges through the ServersTransport.
+    ingress-nginx has no time limit for a whole request. It only limits the time between two reads of the request body (`client-body-timeout`) and between two writes of the response (`send_timeout`), 60s each.
+    Traefik's entryPoint `readTimeout` and `writeTimeout` limit the whole request instead, so they would cut a long upload, a long response or a long gRPC stream.
+    The provider therefore sets `readTimeout` and `writeTimeout` to `0` on the routers it creates, and sets idle limits in their place from the [`clientBodyTimeout`](../../../install-configuration/providers/kubernetes/kubernetes-ingress-nginx/#opt-providers-kubernetesIngressNGINX-clientBodyTimeout) and [`sendTimeout`](../../../install-configuration/providers/kubernetes/kubernetes-ingress-nginx/#opt-providers-kubernetesIngressNGINX-sendTimeout) options (60s by default).
+    A client that sends or reads nothing for that long is cut. The `proxy-read-timeout` and `proxy-send-timeout` annotations still limit the backend side through the ServersTransport.
 
 ### Retry
 

@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/rs/zerolog/log"
-	ptypes "github.com/traefik/paerser/types"
 	"github.com/traefik/traefik/v3/pkg/config/dynamic"
 	httpmuxer "github.com/traefik/traefik/v3/pkg/muxer/http"
 	"github.com/traefik/traefik/v3/pkg/provider/kubernetes/k8s"
@@ -292,13 +291,7 @@ func (p *Provider) translate(ctx context.Context, mc *model) *dynamic.Configurat
 		}
 	}
 
-	// ingress-nginx only bounds the gaps between successive reads of the client body,
-	// while the Traefik entrypoint readTimeout bounds the whole request and would cut long uploads at 60s.
-	// Lifting it on every router reproduces the ingress-nginx behavior: backend reads stay bounded by the ServersTransport.
-	for _, router := range conf.HTTP.Routers {
-		readTimeout := ptypes.Duration(0)
-		router.RespondingTimeouts = &dynamic.RouterRespondingTimeouts{ReadTimeout: &readTimeout}
-	}
+	liftRespondingTimeouts(conf, p.ClientBodyTimeout, p.SendTimeout)
 
 	return conf
 }

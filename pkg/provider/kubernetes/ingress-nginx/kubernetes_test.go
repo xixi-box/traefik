@@ -38702,13 +38702,12 @@ func TestLoadIngresses(t *testing.T) {
 			}
 
 			conf := p.BuildConfiguration(t.Context())
-
-			// ingress-nginx bounds the client body by an idle timeout, so the routers lift the entrypoint whole-request readTimeout.
-			for _, router := range test.expected.HTTP.Routers {
-				readTimeout := ptypes.Duration(0)
-				router.RespondingTimeouts = &dynamic.RouterRespondingTimeouts{ReadTimeout: &readTimeout}
+			// Every router lifts the entrypoint responding timeouts (responding_timeouts.go).
+			// The expected configurations leave them out, so check and drop them here.
+			for name, rt := range conf.HTTP.Routers {
+				assert.Equal(t, liftedRespondingTimeouts(), rt.RespondingTimeouts, name)
+				rt.RespondingTimeouts = nil
 			}
-
 			assert.Equal(t, test.expected, conf)
 
 			for name, middleware := range conf.HTTP.Middlewares {
